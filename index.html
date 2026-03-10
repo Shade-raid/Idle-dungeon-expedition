@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Idle Dungeon Expedition — The Reclamation of Eldenmoor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet"/>
+  <style>
+    html, body, #root { margin:0; padding:0; width:100%; height:100%; background:#0b0b0d; }
+    * { box-sizing: border-box; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useRef } = React;
+
+    // ══════════════════════════════════════════════════════
+    //  LORE & PLOT
+    // ══════════════════════════════════════════════════════
+
+    const INTRO_PAGES = [
+      {
+        title: "The Kingdom of Eldenmoor",
+        icon: "🏰",
+        text: `Three centuries ago, Eldenmoor was the jewel of the realm — a city of marble spires and golden markets, built atop a mountain honeycombed with ancient tunnels.\n\nBeneath its deepest cellars lay the Dungeon of Valdris, sealed by the old kings and forbidden to all.\n\nFor a hundred generations, the seal held.`,
+      },
+      {
+        title: "The Necromancer's Descent",
+        icon: "💀",
+        text: `Then came Malachar the Grey — court wizard, trusted advisor, and secret architect of ruin.\n\nOn the night of the winter solstice, he broke the royal seal, descended alone into Valdris, and was never seen again.\n\nWithin a fortnight, monsters began clawing their way up through the dark.`,
+      },
+      {
+        title: "The Fall",
+        icon: "🔥",
+        text: `In three months, the kingdom fell. The king was slain. The city emptied. The marble spires became haunted shells.\n\nSurvivors whispered that Malachar had found something in the deep — something that transformed him into a being of immense and terrible power.\n\nA Lich. Immortal. Patient. Waiting.`,
+      },
+      {
+        title: "The Guild Rises",
+        icon: "⚔️",
+        text: `Now, forty years after the fall, you have rebuilt the Adventurers' Guild on the ruins of the old city gate.\n\nRefugees, mercenaries, and glory-seekers flock to your banner. The dungeon's monsters have weakened the surface settlements for too long.\n\nIt is time to descend, clear the floors, reclaim the lost relics — and end what Malachar started.`,
+      },
+      {
+        title: "Your Mission",
+        icon: "📜",
+        text: `Recruit brave souls. Equip them well. Send them into the depths of Valdris.\n\nWith each floor cleared, fragments of Malachar's journal will surface — pieces of a truth that history buried.\n\nDescend far enough, and you will face the Lich himself.\n\nOnly then can Eldenmoor truly rest.`,
+      },
+    ];
+
+    const LORE_FRAGMENTS = [
+      { floor: 1,  icon:"📖", title:"The Guild Charter",
+        text:`"We, the founding members of the Reclamation Guild, do hereby vow to descend into Valdris and return what was taken. Let no hero's sacrifice be forgotten. Let no floor go uncharted."\n— Guildmaster's first entry, Year 1 of the Reclamation` },
+      { floor: 5,  icon:"🗿", title:"An Old Warning Stone",
+        text:`A crumbling stone tablet near Floor 5 reads:\n\n"HERE ENDS THE SAFE QUARTER. Beyond this marker, the old kingdom placed only its condemned — and its secrets. Turn back, wanderer. What sleeps below does not wish to be woken."` },
+      { floor: 10, icon:"📜", title:"Malachar's First Entry",
+        text:`A torn page from a leather journal, dated 300 years ago:\n\n"They called me mad for wanting to open the seal. Mad! They do not understand what I found in the restricted archives. Valdris was not built by the old kings. It was already here. Older than the kingdom. Older than memory. Something carved those tunnels — and something still lives in them."` },
+      { floor: 15, icon:"💎", title:"The Knight's Last Words",
+        text:`Etched into the wall beside a skeleton in rusted plate armour:\n\n"Sir Benedic Harrow, Knight of the Amber Order, died on this spot. We followed Malachar to bring him back. We were twelve. Now I am one. Whatever he found at the bottom, it has already changed him. His eyes are wrong. Do not follow. Do not —"\n\nThe etching stops there.` },
+      { floor: 20, icon:"🧛", title:"The Vampire's Confession",
+        text:`A velvet diary, the ink still dark:\n\n"I was Lord Cassiel Thorne, once. Malachar offered immortality to those who served. I was the first to kneel. I understand now that I did not receive a gift — I received a chain. He keeps us here, in the dark, as guardians. Wardens. We cannot leave."\n\n"If you are reading this… you have defeated me. Good. Go deeper. Finish it. Free us all."` },
+      { floor: 25, icon:"🔮", title:"Malachar's Final Entry",
+        text:`The last page of the journal, handwriting erratic:\n\n"I have done it. The ritual is complete. I feel no cold, no hunger, no fear. I am beyond all that now. The entity at the bottom spoke to me — it promised that if I remained, if I became the Warden of Valdris, I would live forever.\n\nIt did not tell me that forever would be… this lonely."` },
+      { floor: 30, icon:"💠", title:"The Truth of Valdris",
+        text:`Carved into the throne room floor in ancient runes:\n\n"VALDRIS WAS A PRISON. WE WHO BUILT IT SEALED A FRAGMENT OF PRIMORDIAL DARKNESS WITHIN. THE LICH IS NOT ITS MASTER. THE LICH IS ITS NEWEST PRISONER.\n\nTO DESTROY THE LICH IS TO DESTROY THE WARDEN. WITHOUT A WARDEN, THE SEAL BREAKS.\n\nCHOOSE WISELY, HEIR OF ELDENMOOR."` },
+    ];
+
+    // ══════════════════════════════════════════════════════
+    //  GAME DATA
+    // ══════════════════════════════════════════════════════
+
+    const CLS = {
+      fighter:{ name:"Fighter", icon:"⚔️", hp:120, atk:15, cost:30, col:"#e05050", tip:"High HP · Reliable damage" },
+      cleric: { name:"Cleric",  icon:"✨", hp:80,  atk:8,  cost:45, col:"#e8c84a", tip:"Heals party each round · Support", heal:7 },
+      wizard: { name:"Wizard",  icon:"🔮", hp:50,  atk:30, cost:55, col:"#a878e8", tip:"High damage · Very fragile" },
+      thief:  { name:"Thief",   icon:"🗡️", hp:70,  atk:12, cost:40, col:"#50c878", tip:"+40% gold · Avoids traps", goldBonus:0.4 },
+    };
+
+    const ENEMIES = [
+      { name:"Goblin",   icon:"👺", hp:35,  atk:8,  g:[3,7],    xp:12, floors:[1,12]  },
+      { name:"Slime",    icon:"🫧", hp:22,  atk:5,  g:[2,5],    xp:8,  floors:[1,8]   },
+      { name:"Skeleton", icon:"💀", hp:55,  atk:13, g:[6,12],   xp:20, floors:[5,22]  },
+      { name:"Zombie",   icon:"🧟", hp:70,  atk:10, g:[5,10],   xp:18, floors:[8,28]  },
+      { name:"Dark Elf", icon:"🧝", hp:65,  atk:18, g:[10,18],  xp:28, floors:[14,38] },
+      { name:"Troll",    icon:"👹", hp:100, atk:22, g:[12,22],  xp:35, floors:[20,50] },
+      { name:"Wraith",   icon:"👻", hp:90,  atk:26, g:[15,28],  xp:42, floors:[28,60] },
+    ];
+
+    const BOSSES = [
+      { name:"Ragmor the Ogre Chief",   icon:"👾", hp:180, atk:28, g:[30,50],   xp:80,  floor:10, isBoss:true },
+      { name:"Lord Cassiel the Turned", icon:"🧛", hp:360, atk:42, g:[70,100],  xp:160, floor:20, isBoss:true },
+      { name:"Malachar the Lich King",  icon:"💠", hp:750, atk:62, g:[150,200], xp:350, floor:30, isBoss:true },
+    ];
+
+    const EVENTS = [
+      { icon:"📦", name:"Treasure Chest",    fx:"gold",     v:55  },
+      { icon:"🚪", name:"Secret Chamber",    fx:"gold",     v:90  },
+      { icon:"✨", name:"Ancient Shrine",     fx:"heal",     v:30  },
+      { icon:"⚠️", name:"Pressure Trap",     fx:"damage",   v:22  },
+      { icon:"🧙", name:"Wandering Merchant", fx:"discount", v:0.3 },
+      { icon:"💀", name:"Cursed Altar",       fx:"curse",    v:20  },
+      { icon:"⭐", name:"Rare Artifact",      fx:"artifact", v:1   },
+    ];
+
+    const UPGRADES = [
+      { id:"weapons",   name:"Forge Weapons",      icon:"⚔️", desc:"+5 ATK to all heroes",      maxLv:8, base:40,  mult:1.8, fx:"atk",      fv:5    },
+      { id:"armor",     name:"Craft Armor",         icon:"🛡️", desc:"+25 Max HP to all heroes",  maxLv:8, base:35,  mult:1.8, fx:"hp",        fv:25   },
+      { id:"partySize", name:"Expand Guild Hall",   icon:"🏰", desc:"+1 max party member",       maxLv:3, base:120, mult:3.0, fx:"partySize", fv:1    },
+      { id:"speed",     name:"Swift Tactics",       icon:"⚡", desc:"15% faster combat rounds",  maxLv:5, base:65,  mult:2.0, fx:"speed",     fv:0.15 },
+      { id:"gold",      name:"Merchant Routes",     icon:"💰", desc:"+20% gold from dungeons",   maxLv:6, base:50,  mult:1.9, fx:"gold",      fv:0.2  },
+      { id:"revival",   name:"Resurrection Scroll", icon:"📜", desc:"25% hero revival chance",  maxLv:3, base:160, mult:2.5, fx:"revival",   fv:0.25 },
+    ];
+
+    // ══════════════════════════════════════════════════════
+    //  HELPERS
+    // ══════════════════════════════════════════════════════
+
+    const rnd = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+    let UID = 1;
+
+    const NAMES = {
+      fighter:["Aldric","Brunhilde","Cedric","Daria","Edmund","Freya","Gareth","Helga"],
+      cleric: ["Aelindra","Br.Tomas","Sr.Mira","Benedikt","Elara","Oswin","Palla","Quentin"],
+      wizard: ["Zephyrus","Morrigan","Archibald","Seraphel","Vex","Lunara","Nethys","Orin"],
+      thief:  ["Shadow","Nyx","Finch","Whisper","Rook","Silas","Trick","Vane"],
+    };
+    const usedNames = new Set();
+    function pickName(cls){
+      const pool=NAMES[cls], avail=pool.filter(n=>!usedNames.has(n));
+      const n=avail.length?avail[rnd(0,avail.length-1)]:pool[rnd(0,pool.length-1)]+" II";
+      usedNames.add(n); return n;
+    }
+    function mkHero(cls,upg){
+      const C=CLS[cls];
+      return { id:UID++, cls, name:pickName(cls), icon:C.icon, col:C.col,
+        maxHp:C.hp+(upg.armor||0)*25, hp:C.hp+(upg.armor||0)*25,
+        atk:C.atk+(upg.weapons||0)*5, lv:1, xp:0, xpNext:100, alive:true };
+    }
+    function mkEnemy(floor){
+      const boss=BOSSES.find(b=>b.floor===floor);
+      if(boss) return {...boss,curHp:boss.hp};
+      const valid=ENEMIES.filter(e=>floor>=e.floors[0]&&floor<=e.floors[1]);
+      const base=(valid.length?valid:ENEMIES)[rnd(0,(valid.length||ENEMIES.length)-1)];
+      const s=1+(floor-1)*0.09;
+      return{...base,isBoss:false,hp:Math.floor(base.hp*s),curHp:Math.floor(base.hp*s),
+        atk:Math.floor(base.atk*s),g:[Math.floor(base.g[0]*s),Math.floor(base.g[1]*s)],xp:Math.floor(base.xp*s)};
+    }
+    function calcCost(upgDef,lv,disc){ return Math.floor(upgDef.base*Math.pow(upgDef.mult,lv)*disc); }
+    function xpForLevel(lv){ return Math.floor(100*Math.pow(1.4,lv-1)); }
+
+    const ZONE_NAMES = ["","Upper Crypts","Upper Crypts","Upper Crypts","Upper Crypts",
+      "The Goblin Warrens","The Goblin Warrens","The Goblin Warrens","The Goblin Warrens","The Goblin Warrens","The Goblin Warrens",
+      "Hall of Bones","Hall of Bones","Hall of Bones","Hall of Bones","Hall of Bones",
+      "The Vampire's Domain","The Vampire's Domain","The Vampire's Domain","The Vampire's Domain","The Vampire's Domain",
+      "Malachar's Sanctum","Malachar's Sanctum","Malachar's Sanctum","Malachar's Sanctum","Malachar's Sanctum",
+      "The Lich Throne","The Lich Throne","The Lich Throne","The Lich Throne","The Lich Throne"];
+
+    const INIT_STATE = {
+      gold:50, totalGold:50, artifacts:0,
+      heroes:[], floor:1, deepest:1,
+      enemy:null, phase:"idle",
+      upg:{}, discount:1, killed:0,
+      unlockedLore:[],
+      log:["📜 The Reclamation Guild stands ready.","Recruit heroes and begin the descent into Valdris.","Each class has a unique role — balance your party wisely."],
+    };
+
+    // ══════════════════════════════════════════════════════
+    //  STYLES
+    // ══════════════════════════════════════════════════════
+
+    const ROOT={minHeight:"100vh",maxHeight:"100vh",background:"#0b0b0d",backgroundImage:"radial-gradient(ellipse at 15% 15%,#15101a 0%,transparent 55%),radial-gradient(ellipse at 85% 85%,#0a1018 0%,transparent 55%)",color:"#e0d4b8",fontFamily:"'Crimson Pro',Georgia,serif",display:"flex",flexDirection:"column",overflow:"hidden"};
+    const HEADER={textAlign:"left",padding:"9px 16px",borderBottom:"1px solid #1e1408",background:"linear-gradient(180deg,#180e08 0%,transparent 100%)",flexShrink:0,display:"flex",justifyContent:"space-between",alignItems:"center"};
+    const TITLE_STYLE={fontFamily:"'Cinzel Decorative',serif",fontSize:"clamp(13px,2.2vw,20px)",color:"#d4a837",margin:0,textShadow:"0 0 24px rgba(212,168,55,.35)",letterSpacing:"0.04em"};
+    const MAIN={display:"flex",flex:1,overflow:"hidden"};
+    const PANEL_LEFT={padding:"13px",overflowY:"auto",flexShrink:0,width:"215px",borderRight:"1px solid #1e1408"};
+    const PANEL_RIGHT={padding:"13px",overflowY:"auto",flexShrink:0,width:"235px",borderLeft:"1px solid #1e1408"};
+    const DUNGEON_COL={flex:1,display:"flex",flexDirection:"column",padding:"13px",overflow:"hidden",minWidth:0};
+    const SEC_TITLE={fontFamily:"'Cinzel Decorative',serif",fontSize:"9px",color:"#8a6828",letterSpacing:"0.12em",textTransform:"uppercase",marginBottom:"10px",paddingBottom:"5px",borderBottom:"1px solid #2a1a08"};
+    const HERO_CARD={background:"linear-gradient(135deg,#181310,#110e0a)",border:"1px solid #2a1e10",borderRadius:"5px",padding:"9px 11px",marginBottom:"7px"};
+    const EMPTY_HINT={color:"#4a3a28",fontSize:"12px",fontStyle:"italic",padding:"8px 0 12px",lineHeight:1.7};
+    const RECRUIT_BTN={width:"100%",padding:"9px 11px",marginBottom:"6px",background:"linear-gradient(135deg,#1a1208,#120d06)",border:"1px solid #3a2010",borderRadius:"4px",cursor:"pointer",display:"flex",justifyContent:"space-between",alignItems:"center",transition:"all .15s",textAlign:"left"};
+    const FLOOR_BADGE={display:"inline-flex",flexDirection:"column",alignItems:"center",lineHeight:1,background:"linear-gradient(135deg,#1c1108,#130c04)",border:"1px solid #3a2810",borderRadius:"5px",padding:"6px 16px 8px"};
+    const ENEMY_CARD={border:"2px solid #3a1010",borderRadius:"8px",padding:"16px 20px 18px",textAlign:"center",marginBottom:"12px",flexShrink:0};
+    const LOG_BOX={flex:1,background:"#070708",border:"1px solid #1e1608",borderRadius:"4px",padding:"10px 12px",overflowY:"auto",fontSize:"11px",lineHeight:1.75,color:"#9a8870"};
+    const UPG_BTN={width:"100%",padding:"9px 11px",marginBottom:"7px",background:"linear-gradient(135deg,#181308,#100e06)",border:"1px solid #2a1e08",borderRadius:"5px",color:"#e0d4b8",display:"flex",alignItems:"center",transition:"all .15s"};
+    const BAR_TRACK={background:"#100a04",borderRadius:"3px",height:"5px",overflow:"hidden"};
+    const BAR_FILL={height:"100%",borderRadius:"3px",transition:"width 0.35s ease"};
+    const ACTION_BTN={padding:"8px 20px",borderRadius:"4px",fontFamily:"'Cinzel Decorative',serif",fontSize:"11px",cursor:"pointer",border:"none",transition:"all .15s",letterSpacing:"0.05em"};
+    const MENU_BTN={fontFamily:"'Cinzel Decorative',serif",letterSpacing:"0.06em",borderRadius:"5px",cursor:"pointer",transition:"all .2s",width:"280px"};
+    const RESOURCE_BAR={display:"flex",gap:"12px",padding:"6px 14px",background:"#070708",borderTop:"1px solid #1e1408",fontSize:"12px",alignItems:"center",flexShrink:0};
+    const OVERLAY={position:"fixed",inset:0,background:"rgba(0,0,0,0.85)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:1000};
+    const LORE_POPUP={background:"linear-gradient(135deg,#161008,#100c06)",border:"2px solid #4a3210",borderRadius:"10px",padding:"26px 26px 22px",maxWidth:"440px",width:"90%",textAlign:"center",maxHeight:"88vh",overflowY:"auto"};
+
+    // ══════════════════════════════════════════════════════
+    //  SUB-COMPONENTS
+    // ══════════════════════════════════════════════════════
+
+    function HeroCard({ hero }){
+      const hpPct=hero.hp/hero.maxHp*100, xpPct=hero.xp/hero.xpNext*100;
+      const hpCol=hpPct>60?"#2a7038":hpPct>30?"#907020":"#902020";
+      return (
+        <div style={{...HERO_CARD,borderColor:`${hero.col}35`}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"baseline"}}>
+            <div style={{fontSize:"13px",fontWeight:600,color:hero.col}}>{hero.icon} {hero.name}</div>
+            <div style={{fontSize:"10px",color:"#5a4a30",background:"#0d0b08",border:"1px solid #2a1e0a",borderRadius:"3px",padding:"1px 5px"}}>Lv{hero.lv}</div>
+          </div>
+          <div style={{fontSize:"10px",color:"#5a4a30",marginTop:"1px"}}>{CLS[hero.cls].name} · ⚔{hero.atk} · ❤{hero.maxHp}</div>
+          <div style={{display:"flex",justifyContent:"space-between",fontSize:"10px",color:"#7a6040",marginTop:"6px",marginBottom:"2px"}}>
+            <span>HP</span><span>{hero.hp}/{hero.maxHp}</span>
+          </div>
+          <div style={BAR_TRACK}><div style={{...BAR_FILL,width:`${hpPct}%`,background:`linear-gradient(90deg,${hpCol}90,${hpCol})`}}/></div>
+          <div style={{...BAR_TRACK,height:"3px",marginTop:"3px",background:"#0a0a18"}}>
+            <div style={{...BAR_FILL,width:`${xpPct}%`,background:"linear-gradient(90deg,#302080,#6050c0)"}}/>
+          </div>
+          <div style={{fontSize:"9px",color:"#3a3060",marginTop:"1px",textAlign:"right"}}>{hero.xp}/{hero.xpNext} XP</div>
+        </div>
+      );
+    }
+
+    function SectionTitle({ children, style={} }){
+      return <div style={{...SEC_TITLE,...style}}>{children}</div>;
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  MENU SCREEN
+    // ══════════════════════════════════════════════════════
+
+    function MenuScreen({ onStart, onSkip }){
+      const [show,setShow]=useState(false);
+      useEffect(()=>{ setTimeout(()=>setShow(true),80); },[]);
+      return (
+        <div style={{...ROOT,justifyContent:"center",alignItems:"center",position:"relative",overflow:"hidden"}}>
+          {Array.from({length:18}).map((_,i)=>(
+            <div key={i} style={{position:"absolute",left:`${(i*53)%100}%`,top:`${(i*37+10)%100}%`,
+              width:`${2+(i%3)}px`,height:`${2+(i%3)}px`,borderRadius:"50%",
+              background:i%3===0?"#d4a83728":i%3===1?"#8060c025":"#c080ff18",
+              animation:`float${i%3} ${8+(i%5)*2}s ease-in-out infinite`,
+              animationDelay:`${i*0.6}s`,pointerEvents:"none"}}/>
+          ))}
+          <div style={{textAlign:"center",maxWidth:"540px",padding:"36px 28px",position:"relative",
+            opacity:show?1:0,transform:show?"translateY(0)":"translateY(14px)",transition:"all 0.8s ease"}}>
+            <div style={{fontSize:"50px",marginBottom:"14px",filter:"drop-shadow(0 0 20px #d4a83755)"}}>👑</div>
+            <h1 style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"clamp(22px,5vw,40px)",color:"#d4a837",
+              margin:"0 0 6px",textShadow:"0 0 40px rgba(212,168,55,.45)",lineHeight:1.2}}>
+              Idle Dungeon<br/>Expedition
+            </h1>
+            <div style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"clamp(8px,1.4vw,11px)",color:"#5a4028",
+              letterSpacing:"0.3em",marginBottom:"26px"}}>THE RECLAMATION OF ELDENMOOR</div>
+            <div style={{display:"flex",alignItems:"center",gap:"12px",marginBottom:"24px"}}>
+              <div style={{flex:1,height:"1px",background:"linear-gradient(90deg,transparent,#2a1e10)"}}/>
+              <div style={{fontSize:"12px",color:"#2a1e10"}}>✦</div>
+              <div style={{flex:1,height:"1px",background:"linear-gradient(90deg,#2a1e10,transparent)"}}/>
+            </div>
+            <p style={{fontFamily:"'Crimson Pro',serif",fontSize:"clamp(13px,1.8vw,15px)",color:"#806850",
+              fontStyle:"italic",lineHeight:1.95,margin:"0 0 30px"}}>
+              Three centuries ago, a court wizard broke an ancient seal<br/>
+              and descended into the dungeon of Valdris alone.<br/><br/>
+              He was never seen again.<br/><br/>
+              Now the monsters reach the surface. The old kingdom lies in ruin.<br/>
+              And somewhere far below — something waits.
+            </p>
+            <div style={{display:"flex",flexDirection:"column",gap:"10px",alignItems:"center"}}>
+              <button style={{...MENU_BTN,background:"linear-gradient(135deg,#2a1e08,#1a1206)",
+                border:"2px solid #6a4818",color:"#d4a837",fontSize:"13px",padding:"14px 48px"}}
+                onClick={onStart}>📖 Read the Chronicle</button>
+              <button style={{...MENU_BTN,background:"linear-gradient(135deg,#1e2a14,#121a0c)",
+                border:"1px solid #3a5020",color:"#80c060",padding:"11px 40px",fontSize:"12px"}}
+                onClick={onSkip}>⚔️ Begin Expedition</button>
+            </div>
+            <div style={{marginTop:"22px",fontSize:"10px",color:"#2e2010",fontStyle:"italic"}}>
+              An idle dungeon crawler · Permanent death · 7 lore fragments · 3 bosses
+            </div>
+          </div>
+          <style>{`
+            @keyframes float0{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-18px) scale(1.1)}}
+            @keyframes float1{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+            @keyframes float2{0%,100%{transform:translateY(0)}50%{transform:translateY(-22px)}}
+            button:hover:not(:disabled){filter:brightness(1.2);transform:translateY(-2px);}
+            *{box-sizing:border-box;}
+          `}</style>
+        </div>
+      );
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  INTRO SCREEN
+    // ══════════════════════════════════════════════════════
+
+    function IntroScreen({ page, total, data, onNext, onPrev, onSkip }){
+      const [vis,setVis]=useState(true);
+      const isLast=page===total-1;
+      function animNext(fn){ setVis(false); setTimeout(()=>{ fn(); setVis(true); },240); }
+      return (
+        <div style={{...ROOT,justifyContent:"center",alignItems:"center"}}>
+          <div style={{maxWidth:"560px",width:"90%",padding:"36px 28px"}}>
+            <div style={{display:"flex",gap:"6px",justifyContent:"center",marginBottom:"26px"}}>
+              {Array.from({length:total}).map((_,i)=>(
+                <div key={i} style={{width:i===page?28:8,height:"3px",borderRadius:"3px",
+                  background:i===page?"#d4a837":i<page?"#6a4818":"#2a1808",transition:"all 0.3s"}}/>
+              ))}
+            </div>
+            <div style={{background:"linear-gradient(135deg,#141008,#0e0c06)",border:"1px solid #2a1e0a",
+              borderRadius:"8px",padding:"34px 30px",textAlign:"center",
+              opacity:vis?1:0,transform:vis?"translateY(0)":"translateY(8px)",transition:"all 0.22s ease"}}>
+              <div style={{fontSize:"50px",marginBottom:"14px"}}>{data.icon}</div>
+              <div style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"clamp(13px,2.5vw,17px)",
+                color:"#d4a837",marginBottom:"20px",letterSpacing:"0.05em"}}>{data.title}</div>
+              <p style={{fontFamily:"'Crimson Pro',serif",fontSize:"clamp(13px,1.8vw,15px)",color:"#b09878",
+                lineHeight:1.95,fontStyle:"italic",whiteSpace:"pre-line",margin:0}}>{data.text}</p>
+            </div>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginTop:"22px"}}>
+              <button style={{...ACTION_BTN,background:"transparent",border:"1px solid #2a1808",
+                color:"#5a4028",opacity:page===0?0.3:1}} onClick={()=>animNext(onPrev)} disabled={page===0}>← Back</button>
+              <button style={{fontSize:"11px",color:"#3a2818",background:"transparent",border:"none",
+                cursor:"pointer",fontFamily:"'Crimson Pro',serif",fontStyle:"italic"}}
+                onClick={onSkip}>Skip →</button>
+              <button style={{...ACTION_BTN,
+                background:isLast?"linear-gradient(135deg,#2a1e08,#1a1206)":"linear-gradient(135deg,#1e1408,#120e06)",
+                border:`1px solid ${isLast?"#6a4818":"#3a2810"}`,color:isLast?"#d4a837":"#a08060"}}
+                onClick={()=>animNext(onNext)}>
+                {isLast?"Begin Expedition ⚔":"Next →"}
+              </button>
+            </div>
+            <div style={{textAlign:"center",marginTop:"14px",fontSize:"10px",color:"#2a1a08"}}>
+              {page+1} of {total} · The Chronicle of Eldenmoor
+            </div>
+          </div>
+          <style>{`
+            button:hover:not(:disabled){filter:brightness(1.2);transform:translateY(-2px);}
+            *{box-sizing:border-box;}
+          `}</style>
+        </div>
+      );
+    }
+
+    // ══════════════════════════════════════════════════════
+    //  MAIN APP
+    // ══════════════════════════════════════════════════════
+
+    function App(){
+      const [screen,setScreen]       = useState("menu");
+      const [introPage,setIntroPage] = useState(0);
+      const [gs,setGs]               = useState(INIT_STATE);
+      const [tab,setTab]             = useState("upgrades");
+      const [newLore,setNewLore]     = useState(null);
+      const logRef = useRef(null);
+
+      const maxParty = 3+(gs.upg.partySize||0);
+      const tickMs   = Math.max(600,Math.floor(2000*Math.pow(0.85,gs.upg.speed||0)));
+      const living   = gs.heroes.filter(h=>h.alive);
+      const fallen   = gs.heroes.filter(h=>!h.alive);
+
+      // ─── COMBAT TICK ──────────────────────────────────
+      const tick=useCallback(()=>{
+        setGs(prev=>{
+          if(prev.phase!=="fighting"||!prev.enemy) return prev;
+          const heroes=prev.heroes.map(h=>({...h}));
+          let enemy={...prev.enemy};
+          let gold=prev.gold,totalGold=prev.totalGold,artifacts=prev.artifacts,killed=prev.killed;
+          let floor=prev.floor,deepest=prev.deepest,discount=prev.discount,upg=prev.upg;
+          let unlockedLore=prev.unlockedLore;
+          const log=[...prev.log];
+
+          const goldMult=1+(upg.gold||0)*0.2;
+          const revive=(upg.revival||0)*0.25;
+          const liv=heroes.filter(h=>h.alive);
+          if(!liv.length) return{...prev,phase:"dead",enemy:null,
+            log:[...log,"💀 The entire party has perished. Expedition failed."]};
+
+          // Cleric heal
+          const clr=liv.find(h=>h.cls==="cleric");
+          if(clr){
+            const w=liv.filter(h=>h.hp<h.maxHp).sort((a,b)=>a.hp-b.hp);
+            if(w.length){
+              const ti=heroes.findIndex(h=>h.id===w[0].id);
+              heroes[ti].hp=Math.min(heroes[ti].maxHp,heroes[ti].hp+CLS.cleric.heal+clr.lv*2);
+            }
+          }
+
+          // Heroes attack
+          let dmg=0;
+          for(const h of liv) dmg+=rnd(Math.floor(h.atk*.8),Math.floor(h.atk*1.2));
+          enemy.curHp-=dmg;
+
+          // Enemy attacks
+          const ri=rnd(0,liv.length-1);
+          const ti=heroes.findIndex(h=>h.id===liv[ri].id);
+          heroes[ti].hp-=rnd(Math.floor(enemy.atk*.8),Math.floor(enemy.atk*1.2));
+
+          if(heroes[ti].hp<=0){
+            if(Math.random()<revive){
+              heroes[ti].hp=Math.floor(heroes[ti].maxHp*.25);
+              log.push(`💖 ${heroes[ti].name} was revived!`);
+            } else {
+              heroes[ti].hp=0; heroes[ti].alive=false;
+              log.push(`💀 ${heroes[ti].name} the ${CLS[heroes[ti].cls].name} has fallen permanently!`);
+            }
+          }
+
+          // Enemy dies
+          if(enemy.curHp<=0){
+            const hasThief=heroes.some(h=>h.alive&&h.cls==="thief");
+            const gEarned=Math.floor(rnd(enemy.g[0],enemy.g[1])*goldMult*(1+(hasThief?CLS.thief.goldBonus:0)));
+            gold+=gEarned; totalGold+=gEarned; killed++;
+            if(enemy.isBoss){ artifacts++; log.push(`💠 BOSS DEFEATED: ${enemy.name}! +${gEarned}g · Artifact claimed!`); }
+            else log.push(`⚔️ ${enemy.name} slain! +${gEarned}g`);
+
+            // XP
+            const alivNow=heroes.filter(h=>h.alive);
+            for(const h of alivNow){
+              const i=heroes.findIndex(x=>x.id===h.id);
+              heroes[i].xp+=enemy.xp;
+              while(heroes[i].xp>=heroes[i].xpNext){
+                heroes[i].xp-=heroes[i].xpNext; heroes[i].lv+=1;
+                heroes[i].xpNext=xpForLevel(heroes[i].lv);
+                heroes[i].maxHp=Math.floor(heroes[i].maxHp*1.1);
+                heroes[i].hp=Math.min(heroes[i].hp+20,heroes[i].maxHp);
+                heroes[i].atk=Math.floor(heroes[i].atk*1.1);
+                log.push(`🌟 ${heroes[i].name} reached Level ${heroes[i].lv}!`);
+              }
+            }
+
+            floor++; if(floor>deepest) deepest=floor;
+            if(!heroes.some(h=>h.alive))
+              return{...prev,heroes,gold,totalGold,artifacts,killed,floor,deepest,
+                enemy:null,log:[...log,"💀 All heroes lost."],phase:"dead",upg,discount,unlockedLore};
+
+            // Lore unlock
+            const loreHit=LORE_FRAGMENTS.find(l=>l.floor===floor&&!unlockedLore.includes(l.floor));
+            if(loreHit){ unlockedLore=[...unlockedLore,loreHit.floor]; log.push(`📖 A lore fragment surfaces from the dark…`); }
+
+            // Random event
+            if(Math.random()<(heroes.some(h=>h.alive&&h.cls==="thief")?0.10:0.16)){
+              const ev=EVENTS[rnd(0,EVENTS.length-1)];
+              const ht=heroes.some(h=>h.alive&&h.cls==="thief");
+              if(ev.fx==="gold"){ gold+=ev.v; totalGold+=ev.v; log.push(`${ev.icon} ${ev.name}: +${ev.v} gold!`); }
+              else if(ev.fx==="heal"){
+                for(let i=0;i<heroes.length;i++) if(heroes[i].alive) heroes[i].hp=Math.min(heroes[i].maxHp,heroes[i].hp+ev.v);
+                log.push(`${ev.icon} ${ev.name}: +${ev.v} HP!`);
+              }
+              else if(ev.fx==="damage"){
+                if(ht) log.push(`${ev.icon} ${ev.name}: Thief spotted it! Avoided.`);
+                else {
+                  const tgts=heroes.filter(h=>h.alive);
+                  if(tgts.length){
+                    const idx=heroes.findIndex(h=>h.id===tgts[rnd(0,tgts.length-1)].id);
+                    heroes[idx].hp=Math.max(1,heroes[idx].hp-ev.v);
+                    log.push(`${ev.icon} ${ev.name}: ${heroes[idx].name} took ${ev.v} damage!`);
+                  }
+                }
+              }
+              else if(ev.fx==="discount"){ discount=1-ev.v; log.push(`${ev.icon} ${ev.name}: Next upgrade 30% off!`); }
+              else if(ev.fx==="curse"){
+                const tgts=heroes.filter(h=>h.alive);
+                if(tgts.length){
+                  const idx=heroes.findIndex(h=>h.id===tgts[0].id);
+                  heroes[idx].maxHp=Math.max(10,heroes[idx].maxHp-ev.v);
+                  heroes[idx].hp=Math.min(heroes[idx].hp,heroes[idx].maxHp);
+                  log.push(`${ev.icon} ${ev.name}: ${heroes[idx].name} cursed! -${ev.v} Max HP.`);
+                }
+              }
+              else if(ev.fx==="artifact"){ artifacts++; log.push(`${ev.icon} ${ev.name}! Rare artifact found.`); }
+            }
+
+            const nextE=mkEnemy(floor);
+            if(nextE.isBoss) log.push(`⚡ BOSS AWAITS on Floor ${floor}: ${nextE.name}!`);
+            return{...prev,heroes,gold,totalGold,artifacts,killed,floor,deepest,
+              enemy:nextE,log:log.slice(-22),phase:"fighting",upg,discount,unlockedLore};
+          }
+          return{...prev,heroes,gold,totalGold,artifacts,killed,floor,deepest,
+            enemy,log:log.slice(-22),phase:"fighting",upg,discount,unlockedLore};
+        });
+      },[]);
+
+      useEffect(()=>{
+        if(gs.phase!=="fighting") return;
+        const id=setInterval(tick,tickMs);
+        return()=>clearInterval(id);
+      },[gs.phase,tickMs,tick]);
+
+      useEffect(()=>{
+        if(logRef.current) logRef.current.scrollTop=logRef.current.scrollHeight;
+      },[gs.log]);
+
+      // Lore popup — only triggers when count genuinely increases
+      useEffect(()=>{
+        const latest=gs.unlockedLore[gs.unlockedLore.length-1];
+        if(latest&&(!newLore||newLore.floor!==latest)){
+          const frag=LORE_FRAGMENTS.find(l=>l.floor===latest);
+          if(frag) setNewLore(frag);
+        }
+      },[gs.unlockedLore.length]); // eslint-disable-line
+
+      function startExpedition(){
+        setGs(p=>{
+          if(p.phase==="fighting"||!p.heroes.some(h=>h.alive)) return p;
+          const e=mkEnemy(p.floor);
+          const log=[...p.log.slice(-18),`🗺️ Descending to Floor ${p.floor} of Valdris…`];
+          if(e.isBoss) log.push(`⚡ A BOSS lurks ahead: ${e.name}!`);
+          return{...p,enemy:e,phase:"fighting",log};
+        });
+      }
+      function retreat(){ setGs(p=>({...p,phase:"idle",enemy:null,log:[...p.log.slice(-18),"🏃 The party retreats to the guild."]})); }
+      function recruitHero(cls){
+        setGs(p=>{
+          const cost=CLS[cls].cost, alive=p.heroes.filter(h=>h.alive).length, mp=3+(p.upg.partySize||0);
+          if(p.gold<cost||alive>=mp) return p;
+          const h=mkHero(cls,p.upg);
+          return{...p,gold:p.gold-cost,heroes:[...p.heroes,h],
+            log:[...p.log.slice(-18),`🎉 ${h.name} the ${CLS[cls].name} has joined the guild!`]};
+        });
+      }
+      function buyUpgrade(def){
+        setGs(p=>{
+          const lv=p.upg[def.id]||0; if(lv>=def.maxLv) return p;
+          const cost=calcCost(def,lv,p.discount); if(p.gold<cost) return p;
+          const newUpg={...p.upg,[def.id]:lv+1};
+          let heroes=p.heroes;
+          if(def.fx==="atk") heroes=p.heroes.map(h=>({...h,atk:h.atk+def.fv}));
+          else if(def.fx==="hp") heroes=p.heroes.map(h=>({...h,maxHp:h.maxHp+def.fv,hp:Math.min(h.hp+def.fv,h.maxHp+def.fv)}));
+          return{...p,gold:p.gold-cost,upg:newUpg,heroes,discount:1,
+            log:[...p.log.slice(-18),`✅ ${def.name} upgraded to Level ${lv+1}!`]};
+        });
+      }
+      function resetToFloor1(){ setGs(p=>({...p,phase:"idle",enemy:null,floor:1,log:[...p.log.slice(-10),"🔄 Survivors return to the guild. Starting from Floor 1."]})); }
+
+      if(screen==="menu") return <MenuScreen onStart={()=>setScreen("intro")} onSkip={()=>setScreen("game")}/>;
+      if(screen==="intro") return (
+        <IntroScreen
+          page={introPage} total={INTRO_PAGES.length} data={INTRO_PAGES[introPage]}
+          onNext={()=>{ if(introPage<INTRO_PAGES.length-1) setIntroPage(p=>p+1); else setScreen("game"); }}
+          onPrev={()=>setIntroPage(p=>Math.max(0,p-1))}
+          onSkip={()=>setScreen("game")}
+        />
+      );
+
+      const isFighting=gs.phase==="fighting", isDead=gs.phase==="dead", isBossFloor=gs.floor%10===0;
+      const unlockedFragments=LORE_FRAGMENTS.filter(l=>gs.unlockedLore.includes(l.floor));
+      const zoneName=ZONE_NAMES[Math.min(gs.floor,30)]||"The Depths";
+
+      return (
+        <div style={ROOT}>
+          {/* ── Lore popup ── */}
+          {newLore&&(
+            <div style={OVERLAY} onClick={()=>setNewLore(null)}>
+              <div style={LORE_POPUP} onClick={e=>e.stopPropagation()}>
+                <div style={{fontSize:"38px",marginBottom:"10px"}}>{newLore.icon}</div>
+                <div style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"11px",color:"#8a6828",letterSpacing:"0.15em",marginBottom:"8px"}}>JOURNAL ENTRY DISCOVERED</div>
+                <div style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"14px",color:"#d4a837",marginBottom:"16px"}}>{newLore.title}</div>
+                <div style={{fontSize:"13px",color:"#c8b898",lineHeight:1.9,fontStyle:"italic",whiteSpace:"pre-line",textAlign:"left",maxHeight:"200px",overflowY:"auto",padding:"0 4px"}}>{newLore.text}</div>
+                <div style={{fontSize:"10px",color:"#4a3818",marginTop:"14px",marginBottom:"12px"}}>Floor {newLore.floor} · The Chronicle of Eldenmoor</div>
+                <button style={{...ACTION_BTN,background:"linear-gradient(135deg,#1e1408,#120d04)",color:"#d4a837",border:"1px solid #4a3010"}} onClick={()=>setNewLore(null)}>Close Journal</button>
+              </div>
+            </div>
+          )}
+
+          {/* ── Header ── */}
+          <div style={HEADER}>
+            <div style={{display:"flex",alignItems:"center",gap:"10px"}}>
+              <h1 style={TITLE_STYLE}>⚔ Idle Dungeon Expedition</h1>
+              <span style={{color:"#2a1a08"}}>│</span>
+              <span style={{fontSize:"11px",color:"#4a3818",fontStyle:"italic"}}>The Reclamation of Eldenmoor</span>
+            </div>
+            <button style={{...ACTION_BTN,padding:"5px 14px",fontSize:"10px",background:"transparent",border:"1px solid #2a1a08",color:"#5a4028"}} onClick={()=>setScreen("menu")}>↩ Menu</button>
+          </div>
+
+          <div style={MAIN}>
+            {/* ── LEFT: Party ── */}
+            <div style={PANEL_LEFT}>
+              <SectionTitle>⚔ Party ({living.length}/{maxParty})</SectionTitle>
+              {living.length===0&&<div style={EMPTY_HINT}>No heroes in the guild.<br/>Recruit below to begin.</div>}
+              {living.map(h=><HeroCard key={h.id} hero={h}/>)}
+              {fallen.length>0&&<>
+                <SectionTitle style={{color:"#a05050",marginTop:"14px"}}>⚰ Fallen</SectionTitle>
+                {fallen.map(h=>(
+                  <div key={h.id} style={{...HERO_CARD,opacity:.4,borderColor:"#5a1818"}}>
+                    <div style={{fontSize:"12px",color:"#805050"}}>{h.icon} {h.name} · Lv{h.lv} {CLS[h.cls].name}</div>
+                  </div>
+                ))}
+              </>}
+              <SectionTitle style={{marginTop:"16px"}}>🏰 Recruit</SectionTitle>
+              {Object.entries(CLS).map(([cls,C])=>{
+                const ok=gs.gold>=C.cost, full=living.length>=maxParty, dis=!ok||full;
+                return (
+                  <button key={cls}
+                    style={{...RECRUIT_BTN,opacity:dis?0.45:1,borderColor:dis?"#2a1808":ok?"#5a3818":"#3a2010"}}
+                    onClick={()=>recruitHero(cls)} disabled={dis} title={C.tip}>
+                    <div>
+                      <div style={{fontSize:"13px",fontWeight:600,color:C.col}}>{C.icon} {C.name}</div>
+                      <div style={{fontSize:"10px",color:"#6a5a40",marginTop:"1px"}}>{C.tip}</div>
+                    </div>
+                    <div style={{fontSize:"13px",color:ok?"#d4a837":"#604030",fontWeight:600,marginLeft:"8px",flexShrink:0}}>{C.cost}g</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* ── CENTER: Dungeon ── */}
+            <div style={DUNGEON_COL}>
+              <div style={{display:"flex",alignItems:"center",gap:"10px",marginBottom:"12px",flexWrap:"wrap"}}>
+                <div style={{...FLOOR_BADGE,borderColor:isBossFloor?"#6030a0":"#3a2810"}}>
+                  <span style={{color:"#6a5a40",fontSize:"9px",letterSpacing:"0.15em"}}>FLOOR</span>
+                  <span style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"24px",color:isBossFloor?"#c080ff":"#d4a837",lineHeight:1}}>{gs.floor}</span>
+                  {isBossFloor&&<span style={{fontSize:"9px",color:"#c080ff"}}>BOSS</span>}
+                </div>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:"12px",color:"#5a4030",fontStyle:"italic"}}>{zoneName}</div>
+                  <div style={{fontSize:"10px",color:"#3a2810",marginTop:"1px"}}>{gs.deepest>1?`Deepest: Floor ${gs.deepest}`:""}</div>
+                </div>
+                <div style={{display:"flex",gap:"8px"}}>
+                  {!isFighting&&!isDead&&(
+                    <button style={{...ACTION_BTN,background:"linear-gradient(135deg,#1e4a28,#122a18)",color:"#80e0a0",border:"1px solid #2a6030"}}
+                      onClick={startExpedition} disabled={!living.length}>▶ Descend</button>
+                  )}
+                  {isFighting&&(
+                    <button style={{...ACTION_BTN,background:"linear-gradient(135deg,#4a1a1a,#2a0e0e)",color:"#e09090",border:"1px solid #6a2020"}}
+                      onClick={retreat}>◀ Retreat</button>
+                  )}
+                  {isDead&&(
+                    <button style={{...ACTION_BTN,background:"linear-gradient(135deg,#1a2a40,#0e1828)",color:"#8090d0",border:"1px solid #203060"}}
+                      onClick={resetToFloor1}>↩ Return to Floor 1</button>
+                  )}
+                </div>
+              </div>
+
+              {gs.enemy?(
+                <div style={{...ENEMY_CARD,borderColor:gs.enemy.isBoss?"#6030a0":"#4a1818",background:gs.enemy.isBoss?"linear-gradient(135deg,#150a1e,#0e0814)":"linear-gradient(135deg,#1a0e0e,#100809)"}}>
+                  {gs.enemy.isBoss&&<div style={{fontSize:"9px",color:"#b080e0",letterSpacing:"0.25em",marginBottom:"6px"}}>⚡ BOSS ENCOUNTER ⚡</div>}
+                  <div style={{fontSize:"52px",lineHeight:1,marginBottom:"8px",animation:"bob 2s ease-in-out infinite"}}>{gs.enemy.icon}</div>
+                  <div style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"clamp(12px,2.5vw,17px)",color:gs.enemy.isBoss?"#c080ff":"#e05050",marginBottom:"4px"}}>{gs.enemy.name}</div>
+                  <div style={{fontSize:"11px",color:"#6a5040",marginBottom:"10px"}}>ATK {gs.enemy.atk} · Floor {gs.floor}</div>
+                  <div style={{width:"min(200px,90%)",margin:"0 auto"}}>
+                    <div style={{display:"flex",justifyContent:"space-between",fontSize:"10px",color:gs.enemy.isBoss?"#c080ff":"#c05050",marginBottom:"3px"}}>
+                      <span>HP</span><span>{Math.max(0,gs.enemy.curHp)}/{gs.enemy.hp}</span>
+                    </div>
+                    <div style={{...BAR_TRACK,height:"8px",background:"#1a0808"}}>
+                      <div style={{...BAR_FILL,width:`${Math.max(0,gs.enemy.curHp/gs.enemy.hp*100)}%`,background:gs.enemy.isBoss?"linear-gradient(90deg,#5020a0,#c080ff)":"linear-gradient(90deg,#800808,#e04040)"}}/>
+                    </div>
+                  </div>
+                </div>
+              ):isDead?(
+                <div style={{...ENEMY_CARD,borderColor:"#5a1818",padding:"24px 20px"}}>
+                  <div style={{fontSize:"44px",marginBottom:"8px"}}>💀</div>
+                  <div style={{fontFamily:"'Cinzel Decorative',serif",color:"#e05050",fontSize:"14px",marginBottom:"6px"}}>Expedition Failed</div>
+                  <div style={{fontSize:"12px",color:"#7a5050",fontStyle:"italic"}}>Valdris claims more souls. Recruit and try again…</div>
+                </div>
+              ):(
+                <div style={{...ENEMY_CARD,borderColor:"#2a1e10",padding:"24px 20px"}}>
+                  <div style={{fontSize:"44px",marginBottom:"8px"}}>🏰</div>
+                  <div style={{fontFamily:"'Cinzel Decorative',serif",color:"#7a6848",fontSize:"13px",marginBottom:"6px"}}>Adventurers' Guild — At Rest</div>
+                  <div style={{fontSize:"12px",color:"#504030",fontStyle:"italic"}}>
+                    {living.length?`${living.length} hero${living.length>1?"es":""} await your command`:"Recruit heroes to begin the descent"}
+                  </div>
+                </div>
+              )}
+
+              <SectionTitle style={{marginBottom:"6px"}}>📜 Expedition Log</SectionTitle>
+              <div style={LOG_BOX} ref={logRef}>
+                {gs.log.map((line,i)=>(
+                  <div key={i} style={{padding:"1px 0",
+                    opacity:0.45+(i/gs.log.length)*0.55,
+                    color:/fallen|Failed|perished/.test(line)?"#c06060"
+                      :/Level|🌟/.test(line)?"#d4c040"
+                      :/BOSS|⚡|💠/.test(line)?"#c080ff"
+                      :/Artifact|⭐/.test(line)?"#d4a837"
+                      :/revived|💖/.test(line)?"#e090e0"
+                      :/✅/.test(line)?"#80b060"
+                      :/🎉/.test(line)?"#90d0a0"
+                      :/📖/.test(line)?"#c8b870"
+                      :"#a09080"
+                  }}>{line}</div>
+                ))}
+              </div>
+            </div>
+
+            {/* ── RIGHT: Tabs ── */}
+            <div style={PANEL_RIGHT}>
+              <div style={{display:"flex",marginBottom:"12px",gap:"2px"}}>
+                {[["upgrades","🔧 Upgrades"],["lore",`📖 Journal${unlockedFragments.length>0?` (${unlockedFragments.length})`:""}`]].map(([t,label])=>(
+                  <button key={t} style={{flex:1,padding:"6px 4px",fontSize:"10px",
+                    fontFamily:"'Cinzel Decorative',serif",letterSpacing:"0.04em",
+                    background:tab===t?"linear-gradient(135deg,#2a1e0c,#1a1408)":"transparent",
+                    border:"1px solid",borderColor:tab===t?"#5a3810":"#1e1408",
+                    color:tab===t?"#d4a837":"#4a3818",cursor:"pointer",borderRadius:"3px",transition:"all .15s"}}
+                    onClick={()=>setTab(t)}>{label}</button>
+                ))}
+              </div>
+
+              {tab==="upgrades"&&(
+                <>
+                  {gs.discount<1&&(
+                    <div style={{background:"#141208",border:"1px solid #5a5010",borderRadius:"4px",padding:"8px 10px",marginBottom:"10px",fontSize:"11px",color:"#d4c040"}}>🧙 Merchant discount active!</div>
+                  )}
+                  {UPGRADES.map(def=>{
+                    const lv=gs.upg[def.id]||0, maxed=lv>=def.maxLv;
+                    const cost=maxed?0:calcCost(def,lv,gs.discount), ok=!maxed&&gs.gold>=cost;
+                    return (
+                      <button key={def.id}
+                        style={{...UPG_BTN,opacity:maxed?0.6:ok?1:0.65,
+                          borderColor:maxed?"#2a3012":ok?"#4a3010":"#2a1e0a",
+                          cursor:maxed||!ok?"not-allowed":"pointer"}}
+                        onClick={()=>buyUpgrade(def)} disabled={maxed||!ok}>
+                        <div style={{flex:1,textAlign:"left"}}>
+                          <div style={{fontSize:"12px",fontWeight:600}}>{def.icon} {def.name}</div>
+                          <div style={{fontSize:"10px",color:"#7a6848",marginTop:"1px"}}>{def.desc}</div>
+                          <div style={{display:"flex",gap:"3px",marginTop:"5px"}}>
+                            {Array.from({length:def.maxLv}).map((_,i)=>(
+                              <div key={i} style={{width:"10px",height:"3px",borderRadius:"2px",
+                                background:i<lv?"#d4a837":i===lv&&!maxed?"#3a2810":"#1a1208"}}/>
+                            ))}
+                          </div>
+                        </div>
+                        <div style={{fontSize:"12px",fontWeight:600,
+                          color:maxed?"#4a6028":ok?"#d4a837":"#5a3820",
+                          minWidth:"40px",textAlign:"right",marginLeft:"8px"}}>
+                          {maxed?"MAX":cost+"g"}
+                        </div>
+                      </button>
+                    );
+                  })}
+                  <SectionTitle style={{marginTop:"16px"}}>📊 Guild Stats</SectionTitle>
+                  <div style={{fontSize:"11px",color:"#7a6848",lineHeight:2.1}}>
+                    <div>⚡ Speed: {(tickMs/1000).toFixed(1)}s/round</div>
+                    <div>💰 Gold ×{(1+(gs.upg.gold||0)*0.2).toFixed(1)}</div>
+                    <div>📜 Revival: {(gs.upg.revival||0)*25}%</div>
+                    <div>🏰 Party cap: {maxParty}</div>
+                    <div>⚔️ Total kills: {gs.killed}</div>
+                    <div style={{marginTop:"4px",color:"#5a4830",fontStyle:"italic",fontSize:"10px"}}>Total earned: {gs.totalGold}g</div>
+                  </div>
+                </>
+              )}
+
+              {tab==="lore"&&(
+                <>
+                  {unlockedFragments.length===0?(
+                    <div style={{color:"#4a3828",fontSize:"12px",fontStyle:"italic",lineHeight:1.85,padding:"8px 0"}}>
+                      No journal entries yet.<br/><br/>
+                      Descend into Valdris to uncover the truth of what happened to Eldenmoor.<br/><br/>
+                      Fragments surface at key floors as you explore deeper.
+                    </div>
+                  ):(
+                    unlockedFragments.map(frag=>(
+                      <div key={frag.floor} style={{background:"linear-gradient(135deg,#141008,#0e0c06)",border:"1px solid #2a2010",borderRadius:"5px",padding:"12px",marginBottom:"10px"}}>
+                        <div style={{display:"flex",alignItems:"center",gap:"8px",marginBottom:"8px"}}>
+                          <span style={{fontSize:"20px"}}>{frag.icon}</span>
+                          <div>
+                            <div style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"9px",color:"#d4a837",letterSpacing:"0.05em"}}>{frag.title}</div>
+                            <div style={{fontSize:"9px",color:"#4a3818",marginTop:"2px"}}>Discovered: Floor {frag.floor}</div>
+                          </div>
+                        </div>
+                        <div style={{fontSize:"11px",color:"#a09070",lineHeight:1.75,fontStyle:"italic",whiteSpace:"pre-line"}}>{frag.text}</div>
+                      </div>
+                    ))
+                  )}
+                  {unlockedFragments.length>0&&unlockedFragments.length<LORE_FRAGMENTS.length&&(
+                    <div style={{fontSize:"10px",color:"#3a2a18",fontStyle:"italic",textAlign:"center",marginTop:"8px",padding:"8px 0",borderTop:"1px solid #1e1408"}}>
+                      {LORE_FRAGMENTS.length-unlockedFragments.length} fragment{LORE_FRAGMENTS.length-unlockedFragments.length!==1?"s":""} still hidden in the depths…
+                    </div>
+                  )}
+                  {unlockedFragments.length===LORE_FRAGMENTS.length&&(
+                    <div style={{textAlign:"center",padding:"10px 0",borderTop:"1px solid #1e1408",marginTop:"8px"}}>
+                      <div style={{fontSize:"20px",marginBottom:"6px"}}>✦</div>
+                      <div style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"9px",color:"#8a6828",letterSpacing:"0.1em"}}>CHRONICLE COMPLETE</div>
+                      <div style={{fontSize:"11px",color:"#6a5838",fontStyle:"italic",marginTop:"6px"}}>The truth of Valdris stands revealed. The choice is yours.</div>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* ── Resource bar ── */}
+          <div style={RESOURCE_BAR}>
+            <span style={{fontFamily:"'Cinzel Decorative',serif",fontSize:"9px",color:"#3a2810",letterSpacing:"0.12em"}}>TREASURY</span>
+            <span style={{color:"#d4a837",fontSize:"14px",fontWeight:600}}>💰 {gs.gold}g</span>
+            <span style={{color:"#1a1008"}}>│</span>
+            <span style={{color:"#b080d0"}}>⭐ {gs.artifacts} artifact{gs.artifacts!==1?"s":""}</span>
+            <span style={{color:"#1a1008"}}>│</span>
+            <span style={{color:"#7090d0"}}>📖 {gs.unlockedLore.length}/{LORE_FRAGMENTS.length} lore</span>
+            {isFighting&&<span style={{marginLeft:"auto",color:"#408050",fontSize:"10px",animation:"pulse 1.8s ease-in-out infinite"}}>● Exploring Floor {gs.floor}</span>}
+          </div>
+
+          <style>{`
+            @keyframes bob   { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+            @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+            @keyframes fadein{ from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+            button:hover:not(:disabled){ filter:brightness(1.18); transform:translateY(-1px); }
+            button:active:not(:disabled){ transform:translateY(0); }
+            ::-webkit-scrollbar{ width:4px; }
+            ::-webkit-scrollbar-track{ background:#080808; }
+            ::-webkit-scrollbar-thumb{ background:#2a1808; border-radius:2px; }
+            *{ box-sizing:border-box; }
+          `}</style>
+        </div>
+      );
+    }
+
+    // ── Mount ──────────────────────────────────────────
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
